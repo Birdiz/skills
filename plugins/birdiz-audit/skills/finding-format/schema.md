@@ -21,6 +21,7 @@ locations:
 commit: a1b2c3d
 references:
   - OWASP ASVS 5.0.0 V3.3.1
+# aggravated_by: [F-PRI-001]   # optional, only when another finding adds to this one
 ```
 
 **Evidence.** What was observed, reproducibly.
@@ -61,12 +62,17 @@ performance.
 ## Lead
 
 One bullet, with pointers and the check that settles it; its status is
-rewritten at the end:
+rewritten at the end. A lead opened or moved after the axes ran ends its
+status with `; could change: F-…` or `; could change: nothing` (`SKILL.md`,
+Leads):
 
 ```markdown
 - **L-SEC-04 Consent written outside the lifecycle.** Controller saves the
   flag directly (src/...:25-31). Check: compare with the lifecycle rules.
   open: intended behaviour; auditor.
+- **L-INF-12 Proxy headers trusted.** Caddyfile:8. Check: read the trusted
+  proxies. open: from verify-findings 2026-12-01; agent; could change:
+  F-SEC-004.
 ```
 
 ## Default severity scale

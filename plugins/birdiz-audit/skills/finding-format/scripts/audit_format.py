@@ -18,7 +18,7 @@ from finding_core import pointers
 from finding_core.markdown import blocks, bullets, label_of, paragraphs, parse_yaml, read, strip_comment
 from finding_core.validator import CORE_KEYS, DATE, SEVERITIES, Extension, id_pattern
 
-VERSION = "finding-format@0.27.0"
+VERSION = "finding-format@0.28.0"
 
 AXES = {
     "code-quality": "QUA", "architecture": "ARC", "app-security": "SEC",
@@ -27,6 +27,7 @@ AXES = {
 }
 EFFORTS = ["S", "M", "L"]
 EXECUTIONS = ["none", "disposable-copy", "local-target"]
+MACHINE_CHANGES = ["listed", "none"]
 
 FIX_ENUMS = {
     "grouping": ["single", "one-change", "same-files"],
@@ -44,6 +45,8 @@ PLAN_SECTIONS = ["Order", "Fixes", "Discrepancies"]
 L_ID = id_pattern("L", AXES.values())
 Q_ID = id_pattern("Q", AXES.values())
 RECHECK = re.compile(r"Re-checked \d{4}-\d{2}-\d{2}, answer of (\d{4}-\d{2}-\d{2}): no change\b")
+F_ID = id_pattern("F", AXES.values())
+COULD_CHANGE = re.compile(r"\bcould change:\s*(.*?)\s*\.?\s*$")
 FIXCHECK = re.compile(r"Fix checked (\d{4}-\d{2}-\d{2}) at ([0-9a-f]{7,40}): (fixed by|in part|not fixed)\b")
 WORKSPACE = re.compile(r"^(\./)?(findings/(%s)\.md|tool-output/|client-docs/"
                        r"|0[0-2]-(engagement|codebase-map|remediation-plan)\.md"
@@ -66,6 +69,7 @@ class AuditExtension(Extension):
     schema = "finding-format"
     axes = AXES
     keys = _schema_keys()
+    optional = ["aggravated_by"]
     legacy = ["impact"]
     enums = {
         "evidence_regime": ["static", "dynamic", "declarative"],
@@ -75,7 +79,7 @@ class AuditExtension(Extension):
     prose = ["Evidence", "Technical explanation", "Plain-language explanation", "Remediation"]
     trailing = ["Auditor answer"]
     sections = ["Coverage", "Findings", "Leads", "Leads for other axes",
-                "Questions for the auditor", "Created on target"]
+                "Questions for the auditor", "Created on target", "Created on machine"]
     required_sections = sections[:3]
     id_prefixes = ["F", "L", "Q"]
     lead_links = ["promoted to", "settled by", "remains of"]
@@ -85,6 +89,9 @@ class AuditExtension(Extension):
         super().__init__(rep, root)
         self.unnumbered = 0
         self.fixes = {}
+        self.aggravated = []
+        self.could_change = []
+        self.tags_leads = engagement_version(root) >= (0, 28)
         self.commit = engagement_commit(root, rep)
         check_engagement(root, rep)
 
@@ -94,6 +101,14 @@ class AuditExtension(Extension):
         rep, path, yi, fid, data = self.rep, f.path, f.yi, f.fid, f.data
         if "references" in data and not isinstance(data["references"], list):
             rep.error(path, yi + 1, "%s: references must be a list (empty allowed)" % fid)
+        if "aggravated_by" in data:
+            cited = data["aggravated_by"]
+            if not isinstance(cited, list) or not cited or not all(F_ID.fullmatch(str(c)) for c in cited):
+                rep.error(path, yi + 1, "%s: aggravated_by must be a non-empty list of finding IDs" % fid)
+            elif fid in [str(c) for c in cited]:
+                rep.error(path, yi + 1, "%s: aggravated_by names the finding itself" % fid)
+            else:
+                self.aggravated.extend((path, yi + 1, fid, str(c)) for c in cited)
         commit = str(data.get("commit", ""))
         if commit and not re.fullmatch(r"[0-9a-f]{7,40}", commit):
             rep.error(path, yi + 1, "%s: commit `%s` is not a hexadecimal SHA" % (fid, commit))
@@ -129,10 +144,25 @@ class AuditExtension(Extension):
         return dates + [c[0] for c in checks]
 
     def check_lead(self, path, line, lid, axis, last):
+        m = COULD_CHANGE.search(" ".join(last.split()))
+        effect = ""
+        if m:
+            value = m.group(1)
+            ids = [x.strip() for x in value.split(",")]
+            if value == "nothing":
+                effect = " (could change nothing: the report lists it as open)"
+            elif ids and all(F_ID.fullmatch(x) for x in ids):
+                effect = " (could change %s)" % ", ".join(ids)
+                self.could_change.extend((path, line, lid, x) for x in ids)
+            else:
+                self.rep.error(path, line, "%s: not `could change: nothing` or `could change: F-…, F-…`, IDs only: %s" % (lid, value[:60]))
+        elif (self.tags_leads and last.startswith("open:")
+              and ("moved from" in last[:40] or "from verify-findings" in last[:40])):
+            self.rep.warn(path, line, "%s: opened late without `could change: F-…` or `could change: nothing`" % lid)
         if last.startswith("open:") and "moved from" in last[:40]:
-            self.rep.pending("lead-pass", path, line, "%s: moved into %s, waits for a lead pass" % (lid, axis))
+            self.rep.pending("lead-pass", path, line, "%s: moved into %s, waits for a lead pass%s" % (lid, axis, effect))
         elif last.startswith("open:") and "from verify-findings" in last[:40]:
-            self.rep.pending("lead-pass", path, line, "%s: opened by verify-findings, waits for a lead pass" % lid)
+            self.rep.pending("lead-pass", path, line, "%s: opened by verify-findings, waits for a lead pass%s" % (lid, effect))
 
     def check_section(self, name, path, axis, start, items, sections, lines, ids, refs):
         if name == "Leads for other axes":
@@ -142,6 +172,15 @@ class AuditExtension(Extension):
                                                last_pass(sections, axis), marks_applied(lines, axis))
 
     def finish(self, findings, ids):
+        for path, line, fid, cited in self.aggravated:
+            if cited not in findings:
+                self.rep.error(path, line, "%s: aggravated_by %s, which does not exist" % (fid, cited))
+        for path, line, lid, cited in self.could_change:
+            if cited not in findings:
+                self.rep.error(path, line, "%s: could change %s, which does not exist" % (lid, cited))
+            elif findings[cited].data.get("status") != "confirmed":
+                self.rep.warn(path, line, "%s: could change %s, which is %s, not confirmed"
+                              % (lid, cited, findings[cited].data.get("status")))
         plan_path = os.path.join(self.root, PLAN)
         if os.path.exists(plan_path):
             self.fixes = check_plan(self.rep, plan_path, findings, ids, self.commit)
@@ -444,15 +483,30 @@ def engagement_commit(root, rep):
     return None
 
 
+def engagement_version(root):
+    """The engagement's `skills_version` as (major, minor); (0, 0) when the
+    file or the field is missing, so newer rules leave older workspaces be."""
+    path = os.path.join(root, ENGAGEMENT)
+    if os.path.exists(path):
+        for line in read(path):
+            m = re.match(r"^skills_version:.*?(\d+)\.(\d+)\.\d+", line.strip())
+            if m:
+                return int(m.group(1)), int(m.group(2))
+    return (0, 0)
+
+
 def check_engagement(root, rep):
     path = os.path.join(root, ENGAGEMENT)
     if not os.path.exists(path):
         return
     fields = {}
     for line in read(path):
-        m = re.match(r"^(owner|testing|execution):\s*(.*)$", line.strip())
+        m = re.match(r"^(owner|testing|execution|machine_changes):\s*(.*)$", line.strip())
         if m:
             fields.setdefault(m.group(1), strip_comment(m.group(2)).strip())
+    machine = fields.get("machine_changes")
+    if machine and not machine.startswith("<") and machine not in MACHINE_CHANGES:
+        rep.error(path, None, "machine_changes `%s` not in %s" % (machine, " | ".join(MACHINE_CHANGES)))
     execution = fields.get("execution")
     if execution is None or execution.startswith("<"):
         return

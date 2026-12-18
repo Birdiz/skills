@@ -1,5 +1,92 @@
 # Changelog
 
+## 0.28.0 (unreleased)
+
+From a full audit under 0.27.0 of a Node application served behind Caddy,
+with privacy, SEO and performance axes on its running target. The
+independent verifier, the report's DRAFT check and the bulk-accepted lists
+of proposals all held. What cost the most was a cascade of leads: round 2 of
+verification opened two leads, which forced a DRAFT round, which opened a
+third that could only end as a reservation, at 130 to 350k tokens per
+sub-agent. Three sub-agents chased the same pointer mismatch, caused by
+another pass that was still editing its file. The verifier raised three
+privacy findings because another finding put location data in every store,
+so one cause was counted four times. Docker images, a 216 MB cache and
+test passwords were left on the auditor's machine, and nothing listed them.
+The desktop app stopped the target mid-run, and the next step did not
+notice. Each step needed a brief of the owner's rules that the skills did
+not provide, and a Docker Hub rate limit left semgrep without a run.
+
+- `finding-format`, Leads: a lead opened or moved after the axes ran ends
+  its status with `; could change: F-…` (the confirmed findings whose
+  text, rating or remediation its outcome could change) or `; could
+  change: nothing`. `verify-findings` writes it, with a lead pass, on the
+  leads they open or move; `audit-report` holds a fix only for the first
+  kind, and lists the second with the open leads, without a DRAFT
+- `finding-format`, Rating: a store, a log, a flow or a third party is
+  rated on what it holds by design. Another finding that adds to it goes
+  in the new optional key `aggravated_by: [F-…]`, with a sentence in the
+  technical explanation, and raises nothing: one cause is rated once.
+  `verify-findings` makes no such raise, and moves back one already made
+- `finding-format`, Validator: `validate.py --file <axis>.md` reads every
+  file, so IDs resolve across files, but prints the lines of the named one
+  only; `check-pointers.py --file <axis>.md` opens the pointers of that
+  file only. A step thus sees its own lines, never those of a file another
+  step is still writing. Axes and lead passes use them; `verify-findings`,
+  which runs alone, keeps the whole check. The file is matched by its
+  exact name and real path. The validator checks `aggravated_by` (a list
+  of findings that exist, not the finding itself), the `could change:`
+  clause (IDs only, each existing, a warning for one not confirmed, and,
+  in an engagement from 0.28.0 on, a warning for a late lead without
+  it), the new `## Created on machine` section and the engagement's
+  `machine_changes`
+- `finding-format`, Questions and answers: a question without a proposal
+  may list options, none recommended. An answer that picks one records
+  its label as the owner's words and the option's text after it, `**Answer
+  (…):** "b" (option: two people, 2FA everywhere)`
+- Rules of engagement, **Machine**: images, containers, installs and caches
+  outside the workspace, and processes left running, are allowed only with
+  the engagement's new `machine_changes: listed`. Each is listed with its
+  removal command by the step that made it: under `## Created on machine`
+  in an axis's file, or in `created-on-machine.md` in another step's run
+  folder. With `none`, tools run from PATH or from an install inside the
+  workspace's `cache/`. An engagement from before the field is read as
+  `listed`. The engagement's standing rules bind every step like the
+  rules of engagement, and win where stricter. A credential a step must write to a file goes
+  in `cache/`, readable by the auditor only, and is listed. A search over
+  the repository excludes or masks files that hold secrets
+- Rules of engagement, target: each step that observes the target begins
+  with a health check against the engagement's new `health` URL. A
+  target a step started under `local-target` is started again from that
+  step's own copy. The auditor's target is never started by a step: the
+  step stops and asks the auditor, with the new `start` command in hand.
+  A request to a target that is down shows nothing about the product
+- Rules of engagement, tools: when a tool's image cannot be pulled, it runs
+  from the fallback the profile records for it (`npx`, `pipx`, a release
+  binary, version pinned). Without either, the coverage names the tool as
+  not run
+- `audit-setup`: the profile records `fallbacks`, one command without an
+  image per tool, proposed when detections are confirmed
+- `audit-kickoff`: step 1 checks whether each pinned image is already on
+  the machine, and otherwise sends one HEAD request on its manifest,
+  never a GET, which Docker Hub counts as a pull. It also checks that
+  each fallback's pinned version exists, without installing it. The interview
+  settles **standing rules**, proposed from the auditor's memory,
+  `CLAUDE.md`, `AGENTS.md`, the profile and the interview, into the
+  engagement's new `## Standing rules`, which every step reads, the
+  verifier included. It also settles `machine_changes`, proposed as
+  `listed` (or `none` when a standing rule forbids the tools' images),
+  and the target's `start` and `health`. A new last step, **cleanup**,
+  lists what the steps left on the machine, the workspace's `cache/` and
+  its size, credential files, and a target still running, then asks once
+  what to remove
+- Not changed: raising a finding by one level because it blocks a change
+  the owner plans was already in `finding-format` (Rating, with its reason
+  and pointer), and the verifier already checks it. The run's raise for a
+  launch requirement followed that rule
+- `finding-core@0.2.0`: `--file` in the validator and the pointer check;
+  `Report` keeps each line's file
+
 ## 0.27.0 (2026-11-23)
 
 The plugin is renamed `birdiz-audit` and moves to its own directory, so that

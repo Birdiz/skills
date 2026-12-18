@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Carries `finding-core@0.2.0`: `check-pointers.py --file <name>.md` opens
+  the pointers of one findings file only. Nothing else changes for review
+  runs.
+
 ## 0.1.0 (2026-11-24)
 
 The first review plugin, beside `birdiz-audit` in the `birdiz` marketplace

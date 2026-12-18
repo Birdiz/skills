@@ -5,7 +5,7 @@ description: Build the audit deliverables (confidential peer report, plain-langu
 
 # audit-report
 
-Version: 0.27.0 (audit skills, see CHANGELOG)
+Version: 0.28.0 (audit skills, see CHANGELOG)
 
 A report is a **projection** of the findings: every claim traces to a finding,
 a lead, a coverage line, a fix of the plan or the engagement file. Input:
@@ -86,7 +86,13 @@ a lead, a coverage line, a fix of the plan or the engagement file. Input:
    citation; a step whose recorded version contradicts the engagement file;
    an area status that breaks `finding-format` (evaluated while waiting for
    an answer). Versions that differ between steps, each recorded or
-   attributed, are provenance, not a discrepancy. *Cosmetic*: form only, or
+   attributed, are provenance, not a discrepancy. An open lead is
+   blocking only when it says it could change confirmed findings
+   (`could change: F-…`, `finding-format`, Leads): one item naming those
+   findings, holding or not as below. `could change: nothing` is no
+   discrepancy: the lead is listed with the open leads, and costs no
+   round. A lead without the clause (an axis's own, older skills) is
+   judged by what it says, the same way. *Cosmetic*: form only, or
    stale without changing a judgment (label or prose language, wording, a
    lead ID cited after its promotion, a coverage sentence a later pass made
    stale, findings with one cause and compatible fixes that do not cite each
