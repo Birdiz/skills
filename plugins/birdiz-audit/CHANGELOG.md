@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.28.0 (unreleased)
+## 0.28.0 (2026-12-18)
 
 From a full audit under 0.27.0 of a Node application served behind Caddy,
 with privacy, SEO and performance axes on its running target. The
