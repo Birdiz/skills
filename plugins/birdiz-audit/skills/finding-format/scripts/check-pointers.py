@@ -2,7 +2,10 @@
 """Check that the pointers of an audit workspace open, and that each quote is
 at its line, in the findings files, the codebase map and the plan. Read-only.
 
-Usage: python3 -I check-pointers.py <workspace> [--repo <path>]
+Usage: python3 -I check-pointers.py <workspace> [--repo <path>] [--file <axis>.md]
+
+--file opens the pointers of that file only (repeatable): a findings file, the
+map or the plan.
 
 Quotes are checked in the findings files only: the map's pointers need none,
 and the plan's quotes are not quotes of the code. A pointer is `path:line` or `path:start-end`, relative to the working copy

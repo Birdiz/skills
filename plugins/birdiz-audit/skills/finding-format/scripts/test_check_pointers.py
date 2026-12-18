@@ -126,6 +126,28 @@ class CheckPointersTest(unittest.TestCase):
         code, out = self.run_on("", plan="src/gone.py:2")
         self.assertEqual(code, 1)
 
+    def test_file_reads_one_file(self):
+        root = self.workspace('src/app.py:2 "cookie_secure"', plan="src/gone.py:2")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(check_pointers.main(["check-pointers.py", root]), 1)
+        for name in ("app-security.md", "app-security", "findings/app-security.md"):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = check_pointers.main(["check-pointers.py", root, "--file", name])
+            self.assertEqual(code, 0, out.getvalue())
+            self.assertIn("in 1 files", out.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(check_pointers.main(["check-pointers.py", root, "--file", "02-remediation-plan.md"]), 1)
+        here = os.getcwd()
+        self.addCleanup(os.chdir, here)
+        for cwd, name in ((root, "findings/app-security.md"), (os.path.join(root, "findings"), "app-security.md")):
+            os.chdir(cwd)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(check_pointers.main(["check-pointers.py", root, "--file", name]), 0, (cwd, name))
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(check_pointers.main(["check-pointers.py", root, "--file", "privacy.md"]), 2)
+
     def test_no_findings(self):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(check_pointers.main(["check-pointers.py", tempfile.mkdtemp()]), 2)

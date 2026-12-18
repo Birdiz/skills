@@ -14,5 +14,5 @@ copy on the import path themselves, since `python3 -I` adds no script
 directory from Python 3.11 on.
 """
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 NAME = "finding-core@" + VERSION

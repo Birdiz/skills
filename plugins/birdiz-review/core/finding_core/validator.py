@@ -321,10 +321,13 @@ def main(argv, extension, doc):
     require = set()
     root = None
     prints = None
+    only = []
     while args:
         a = args.pop(0)
         if a == "--require" and args:
             require.add(args.pop(0))
+        elif a == "--file" and args:
+            only.append(args.pop(0))
         elif a == "--fingerprint":
             prints = []
         elif a in ("-h", "--help"):
@@ -347,6 +350,13 @@ def main(argv, extension, doc):
     if not os.path.isdir(fdir):
         print("no %s/ directory in %s" % (extension.findings_dir, root), file=sys.stderr)
         return 2
+    kept = set()
+    for name in only:
+        path = only_file(root, fdir, name)
+        if path is None:
+            print("--file %s: no such findings file in %s/" % (name, extension.findings_dir), file=sys.stderr)
+            return 2
+        kept.add(path)
 
     rep = Report(root)
     ext = extension(rep, root)
@@ -389,22 +399,45 @@ def main(argv, extension, doc):
     tail = ext.finish(findings, ids)
 
     required = {ext.requirable[w] for w in require}
-    for kind, step, text in rep.lines:
+    counts = {"ERROR": 0, "WARNING": 0, "PENDING": 0}
+    for kind, step, text, path in rep.lines:
+        if kept and path not in kept:
+            continue
         if kind == "PENDING" and step in required:
             text = text.replace("PENDING", "ERROR  ", 1)
-            rep.counts["PENDING"] -= 1
-            rep.counts["ERROR"] += 1
+            kind = "ERROR"
+        counts[kind] += 1
         print(text)
 
     statuses = {}
-    for f in findings.values():
+    shown = [f for f in findings.values() if not kept or os.path.abspath(f.path) in kept]
+    for f in shown:
         statuses[f.data.get("status")] = statuses.get(f.data.get("status"), 0) + 1
+    leads = [l for l, where in ids["L"].items()
+             if not kept or os.path.abspath(os.path.join(root, where.rsplit(":", 1)[0])) in kept]
     print("%s: %d findings (%s), %d leads%s" % (
-        ext.label(), len(findings),
+        ext.label(), len(shown),
         ", ".join("%s %d" % (s, statuses.get(s, 0)) for s in CORE_ENUMS["status"]),
-        len(ids["L"]), tail))
+        len(leads), "" if kept else tail))
+    if kept:
+        print("only: %s (every findings file read, the lines of the others left out)"
+              % ", ".join(sorted(os.path.relpath(p, root) for p in kept)))
     print("errors %d, warnings %d, pending %d%s" % (
-        rep.counts["ERROR"], rep.counts["WARNING"], rep.counts["PENDING"],
+        counts["ERROR"], counts["WARNING"], counts["PENDING"],
         " (required: %s)" % ", ".join(sorted(require)) if require else ""))
-    print("RESULT: %s" % ("FAIL" if rep.counts["ERROR"] else "OK"))
-    return 1 if rep.counts["ERROR"] else 0
+    print("RESULT: %s" % ("FAIL" if counts["ERROR"] else "OK"))
+    return 1 if counts["ERROR"] else 0
+
+
+def only_file(root, fdir, name):
+    """The findings file `--file` names: a path from the current directory or
+    the workspace, or a bare `<axis>.md` / `<axis>` under the findings
+    directory; None when it is none of them."""
+    real = os.listdir(fdir)
+    for candidate in (name, os.path.join(root, name), os.path.join(fdir, name),
+                      os.path.join(fdir, name + ".md")):
+        base = os.path.basename(candidate)
+        if (candidate.endswith(".md") and base in real and os.path.isfile(candidate)
+                and os.path.realpath(os.path.dirname(os.path.abspath(candidate))) == os.path.realpath(fdir)):
+            return os.path.abspath(os.path.join(fdir, base))
+    return None

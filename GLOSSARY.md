@@ -52,7 +52,13 @@ The `birdiz-audit` plugin's own vocabulary.
   concern, and what it changes is verified again.
 - **Proposal**: the answer the repository suggests to a question, with its
   pointer; the owner accepts or corrects it. A fact only the owner knows
-  has none.
+  has none, though the question may list options, none recommended.
+- **Could change**: what a lead opened late (by verification, or a lead
+  pass) says its outcome could correct: confirmed findings by ID, or
+  nothing. Only the first kind can hold a report.
+- **Aggravation**: one finding's defect adding to what another exposes
+  (data wrongly collected reaching every store). Recorded as
+  `aggravated_by`; it raises no rating, since one cause is rated once.
 - **Codebase map**: the shared description of the audited code, written once
   by `recon` and read by every axis.
 - **Fix**: one piece of work (a pull request, a session in a console, a
@@ -76,6 +82,12 @@ The `birdiz-audit` plugin's own vocabulary.
   target (`local-target`). More than `none` only on the auditor's own target.
 - **Exposure**: who uses the target today. Recorded at kickoff; it lowers no
   rating.
+- **Standing rules**: what binds every step of one audit beyond the skills
+  (a tool forbidden, a store off limits), gathered at kickoff from the
+  auditor's own instructions and the interview.
+- **Machine changes**: what steps leave on the auditor's machine outside
+  the workspace (images, installs, caches). Allowed and listed, or none;
+  removed at the end on one yes.
 - **Priority**: an owner's decision to do a fix before a planned change it
   does not block. It orders the plan and leaves severity alone.
 - **Holding item**: a report problem that can change only one low-severity

@@ -11,7 +11,7 @@ class Report:
     def add(self, kind, path, line, msg, step=None):
         where = os.path.relpath(path, self.root) + (":%d" % line if line else "")
         label = kind if step is None else "%s %s" % (kind, step)
-        self.lines.append((kind, step, "%-8s %s  %s" % (label, where, msg)))
+        self.lines.append((kind, step, "%-8s %s  %s" % (label, where, msg), os.path.abspath(path)))
         self.counts[kind] += 1
 
     def error(self, path, line, msg):

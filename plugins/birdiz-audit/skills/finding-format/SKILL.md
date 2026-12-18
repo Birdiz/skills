@@ -5,7 +5,7 @@ description: Schema and rules for audit findings, leads, coverage and the rules 
 
 # finding-format
 
-Version: 0.27.0 (audit skills, see CHANGELOG)
+Version: 0.28.0 (audit skills, see CHANGELOG)
 
 A finding is written once, in one schema, whatever the axis; reports are
 projections of it. Layout, IDs, lead bullet, severity scale:
@@ -16,7 +16,8 @@ form of what this skill defines (Validator).
 Findings live in `<workspace>/findings/<axis>.md`, one file per axis
 (including axes outside the plan that received leads), sections `## Coverage`,
 `## Findings`, `## Leads`, then if needed `## Leads for other axes`, `##
-Questions for the auditor` (the owner's included) and `## Created on target`.
+Questions for the auditor` (the owner's included), `## Created on target`
+and `## Created on machine` (rules of engagement, Machine).
 Recon may have created the file with leads and placeholders (a planned
 axis's coverage: `skill: recon@<version>`, then `Axis: waiting to run`): the
 axis keeps the leads and replaces the rest.
@@ -64,7 +65,12 @@ findings file is at its line. Whether the line proves the claim stays with
 the step. A step that wrote pointers runs it before finishing and corrects
 its own `MISMATCH` and `MISSING` lines; an `UNRESOLVED` line is read. A step
 that runs either script keeps the output in its own `tool-output/` directory
-and lists `finding-format@<version>` in its tools. Without Python 3, the step
+and lists `finding-format@<version>` in its tools. A step that writes one
+findings file while others may run (an axis, a lead pass) runs both with
+`--file <axis>.md`: every file is still read, so IDs resolve across files,
+but only its own lines print, and a file another step is editing cannot
+send it after a line that is not its own. `verify-findings`, which runs
+alone, checks the whole workspace. Without Python 3, the step
 makes the same checks by reading the files.
 
 ## Evidence
@@ -137,6 +143,14 @@ makes the same checks by reading the files.
 - A weakness the owner already documents as a known limit or planned work is
   still a finding: it exists at the audited commit. It cites that document
   and keeps its level; only an owner's answer makes it `accepted`.
+- A store, a log, a flow or a third party is rated on what it holds and
+  receives **by design**. When another finding makes it hold more (a field
+  collected that should not be, which then reaches every store), its level
+  stays: the finding names the other in `aggravated_by: [F-…]` and its
+  technical explanation says what that one adds, and that fixing it removes
+  the addition. One cause is rated once, in its own finding; a raise for
+  another finding's defect is not a move of this grid, and the verifier
+  makes none (`verify-findings`, Per finding).
 - A system not yet in production, or online with only its owner using it,
   is rated for the deployment its owner documents: its absence lowers
   nothing, or the rating would be wrong on launch day. The engagement's `##
@@ -170,6 +184,8 @@ makes the same checks by reading the files.
   fixed by …` line, set only by `verify-findings`, Fix checks). A finding
   fixed in part stays `open`, its `Fix checked …: in part: …` line saying
   what remains.
+- **`aggravated_by`**, optional: the findings whose defect adds to what this
+  one exposes, without changing its level (Rating). Leave it out when none.
 - **`references`** may be empty when no framework names the problem; a
   reference is never stretched to fill it.
 - **Quick win** is a property of a fix, derived (`remediation-plan`): a
@@ -200,6 +216,16 @@ finishing, rewriting its status as one of:
   F-…; rest declared by owner (Q-…), not observed`.
 
 The new status replaces the old one.
+
+A lead opened or moved once the axes have run (by `verify-findings`, or a
+lead pass) ends its status with what it could change, for `audit-report`:
+`; could change: F-…, F-…` (IDs only, last in the status), the confirmed
+findings whose text, rating or remediation its outcome could change (and
+so the fixes holding them), or
+`; could change: nothing` when its outcome can only be a new finding or no
+finding at all. A report waits only for the first kind (`audit-report`,
+Before writing, step 5); the second reaches the report as an open lead, and
+does not cost a round.
 
 Leads of an axis outside the plan carry `open: axis not requested` until
 that axis runs.
@@ -237,8 +263,9 @@ it. It may:
   answer reveals, on a coverage area as on a lead; a finding it writes
   covers every instance its skill's method finds, beyond the lead's;
 - put the marks of its own file in form (Questions and answers);
-- open leads, ask questions, write `## Leads for other axes` and `## Created
-  on target`;
+- open leads, each with what it could change (Leads), ask questions, write
+  `## Leads for other axes`, `## Created on target` and `## Created on
+  machine`;
 - update the coverage of the areas it touched and the axis line, and add
   one dated line after the coverage's earlier provenance:
   `lead pass <YYYY-MM-DD>: skill: <name>@<version>, tools: [...]`.
@@ -259,7 +286,10 @@ can settle, with the lead, finding or coverage area concerned, and the
 **proposal**: the answer the repository suggests, with its pointer: a fact
 or a decision, never the rating it would give. A fact
 only the owner knows (MFA, volumes, contracts) has no proposal: the question
-is asked open, and no step invents one. A question asked in another file is
+is asked open, and no step invents one. It may list **options**, the
+answers the question allows, each short and labelled, none recommended
+(`Options: a) me alone; b) two people, 2FA everywhere; c) a team`), so the
+owner can pick one or answer in their own words. A question asked in another file is
 not asked again: refer to its ID, and ask only what it leaves. A question
 the skill asks up front goes in the file before any finding is written,
 created for it if absent. Questions written without an ID (older skills) are
@@ -275,6 +305,10 @@ step is writing that file: `**Answer (YYYY-MM-DD, who):** "<the owner's
 words>"`, then, when the owner chose a proposal, `accepts the proposal:
 <proposal>`, so the owner's words and the recorder's stay apart (a
 proposal written as branches, "if not, …", is accepted branch by branch).
+An owner who picked an option by its label gets the label as their words
+and the option's full text after it, `**Answer (…):** "b" (option: two
+people, 2FA everywhere)`, so the answer reads without the question's
+list.
 A question
 asked and left unanswered gets `**Asked (YYYY-MM-DD), not answered.**`.
 A mark out of this form whose date and words leave no doubt is put in

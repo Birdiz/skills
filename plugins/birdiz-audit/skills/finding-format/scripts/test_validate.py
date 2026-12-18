@@ -452,6 +452,97 @@ class ValidateTest(unittest.TestCase):
         code, out = self.run_on(self.workspace(extra=self.engagement(owner="third party: Acme", testing="passive", execution="none")))
         self.assertEqual(code, 0, out)
 
+    SEO_FILE = """# seo
+
+## Findings
+
+## Leads
+
+- **L-SEO-01 Canonical.** src/app.py:1. Check: read it. open: agent.
+"""
+
+    def test_file_prints_only_its_lines(self):
+        finding = FINDING.replace("Settles L-SEC-01.", "Settles L-SEC-01. See L-SEO-01.")
+        root = self.workspace(finding=finding, extra={"findings/seo.md": self.SEO_FILE})
+        code, out = self.run_on(root)
+        self.assertEqual(code, 1, out)
+        self.assertIn("findings/seo.md", out)
+        for name in ("app-security.md", "findings/app-security.md", os.path.join(root, "findings", "app-security.md")):
+            code, out = self.run_on(root, "--file", name)
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("findings/seo.md", out.replace("only: findings/app-security.md", ""))
+            self.assertNotIn("defined nowhere", out)
+            self.assertIn("only: findings/app-security.md", out)
+            self.assertIn("1 findings", out)
+        code, out = self.run_on(root, "--file", "seo")
+        self.assertEqual(code, 1, out)
+        self.assertIn("section `## Coverage` missing", out)
+        self.assertIn("0 findings", out)
+        self.assertIn("1 leads", out)
+
+    def test_file_name_case_must_match(self):
+        root = self.workspace(finding=FINDING.replace("severity: medium", "severity: huge"))
+        with contextlib.redirect_stderr(io.StringIO()):
+            code, _ = self.run_on(root, "--file", "APP-SECURITY.md")
+        self.assertEqual(code, 2)
+        here = os.getcwd()
+        self.addCleanup(os.chdir, here)
+        os.chdir(os.path.join(root, "findings"))
+        code, out = self.run_on(root, "--file", "app-security.md")
+        self.assertEqual(code, 1, out)
+        self.assertIn("severity `huge`", out)
+
+    def test_file_unknown(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            code, _ = self.run_on(self.workspace(), "--file", "privacy.md")
+        self.assertEqual(code, 2)
+
+    def second_finding(self, yaml_extra):
+        return FINDING.replace("F-SEC-001", "F-SEC-002").replace("promptable: true", "promptable: true\n" + yaml_extra)
+
+    def test_aggravated_by(self):
+        code, out = self.run_on(self.workspace(finding=FINDING + "\n" + self.second_finding("aggravated_by: [F-SEC-001]")))
+        self.assertNotIn("aggravated_by", out)
+        self.assertNotIn("not in the schema", out)
+        self.assertFlags("ERROR", "aggravated_by F-SEC-009, which does not exist",
+                         finding=FINDING + "\n" + self.second_finding("aggravated_by: [F-SEC-009]"))
+        self.assertFlags("ERROR", "aggravated_by names the finding itself",
+                         finding=FINDING + "\n" + self.second_finding("aggravated_by: [F-SEC-002]"))
+        self.assertFlags("ERROR", "aggravated_by must be a non-empty list",
+                         finding=FINDING + "\n" + self.second_finding("aggravated_by: GPS data"))
+
+    def test_could_change(self):
+        lead = "- **L-SEC-03 Proxy.** src/app.py:1. Check: read it.\n  open: from verify-findings 2026-12-01; agent; could change: %s.\n"
+        def with_lead(value):
+            return FINDINGS_FILE.replace("## Questions for the auditor", lead % value + "\n## Questions for the auditor")
+        self.assertFlags("PENDING lead-pass", "could change nothing: the report lists it as open", findings_file=with_lead("nothing"))
+        self.assertFlags("PENDING lead-pass", "(could change F-SEC-001)", findings_file=with_lead("F-SEC-001"))
+        self.assertFlags("ERROR", "not `could change: nothing`", findings_file=with_lead("the rating"))
+        self.assertFlags("ERROR", "could change F-SEC-404, which does not exist", findings_file=with_lead("F-SEC-404"))
+        self.assertFlags("ERROR", "could change F-SEC-404, which does not exist", findings_file=with_lead("F-SEC-001, F-SEC-404"))
+        self.assertFlags("ERROR", "IDs only", findings_file=with_lead("F-SEC-001 (its client IP)"))
+        unconfirmed = FINDING.replace("status: confirmed", "status: unverified")
+        self.assertFlags("WARNING", "which is unverified, not confirmed", finding=unconfirmed, findings_file=with_lead("F-SEC-001"))
+        untagged = FINDINGS_FILE.replace("## Questions for the auditor",
+                                         "- **L-SEC-03 Proxy.** src/app.py:1. open: from verify-findings 2026-12-01; agent.\n\n## Questions for the auditor")
+        new = {"00-engagement.md": "skills_version: 0.28.0 (audit skills, see CHANGELOG)\n" + ENGAGEMENT}
+        self.assertFlags("WARNING", "opened late without `could change", findings_file=untagged, extra=new)
+        code, out = self.run_on(self.workspace(findings_file=untagged))
+        self.assertNotIn("opened late", out)
+
+    def test_machine_changes(self):
+        self.assertFlags("ERROR", "machine_changes `some`", extra=self.engagement(machine_changes="some"))
+        code, out = self.run_on(self.workspace(extra=self.engagement(machine_changes="listed")))
+        self.assertEqual(code, 0, out)
+
+    def test_created_on_machine_section(self):
+        text = FINDINGS_FILE + "\n## Created on target\n\n- an account.\n\n## Created on machine\n\n- image hadolint.\n"
+        code, out = self.run_on(self.workspace(findings_file=text))
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("is not in finding-format", out)
+        swapped = FINDINGS_FILE + "\n## Created on machine\n\n- image.\n\n## Created on target\n\n- an account.\n"
+        self.assertFlags("ERROR", "sections out of order", findings_file=swapped)
+
     def test_unreadable_workspace(self):
         code, _ = self.run_on(tempfile.mkdtemp())
         self.assertEqual(code, 2)

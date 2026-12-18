@@ -1,6 +1,9 @@
 # Rules of engagement
 
-Binding on every audit step: recon, axes, verification.
+Binding on every audit step: recon, axes, verification. So are the
+engagement's `## Standing rules`, which win where they are stricter: "no
+Docker" means no tool runs from an image, even one already on the
+machine, whatever `machine_changes` says.
 
 - The audited repository stays byte-identical; indexes, caches and tool output
   live in the dedicated clone or the workspace.
@@ -29,6 +32,12 @@ Binding on every audit step: recon, axes, verification.
 - A tool an axis skill names runs when the profile lists it, or, when the
   profile lists `docker`, from an image pinned by digest (a pinned base image
   with the tool installed at a pinned version, when the tool has no image).
+  When the image cannot be had (a registry refusing pulls, no Docker), the
+  tool runs from the fallback the profile records for it, at a pinned
+  version, without an image (`npx --yes <pkg>@<version>`, `pipx run
+  <pkg>==<version>`, a release binary checked against its published hash);
+  without either, the coverage names the tool as not run and what it would
+  have read. Both obey the engagement's `machine_changes` (Machine).
   Read-only commands on the working copy (`git log`, a script reading files,
   graph tool queries) run on the host; a graph index built from another clone
   at the same commit may be queried, and the output says so.
@@ -75,11 +84,40 @@ Binding on every audit step: recon, axes, verification.
 - The target is its code and its runtime: each step that observes it checks
   which commit the code comes from and which image runs it, and that the
   image was built from the audited commit's build files; a difference is
-  stated like a commit difference. An image the auditor built for the
+  stated like a commit difference.
+- A target lives apart from the steps: a session, a desktop app or a reboot
+  can stop it between two steps. Each step that observes it begins with a
+  **health check**, one request to the `health` URL the engagement
+  records, before the commit check, and repeats both before concluding
+  from a failed request. A target a step started itself (`execution:
+  local-target`, from its own copy, port and store, above) that stopped is
+  started again the same way, and the coverage says so. The target the
+  auditor runs, which `url_serves`, `start` and `health` describe, is
+  never started by a step: when it does not answer, the step stops and
+  asks the auditor to start it (the `start` command in hand), a blocker,
+  or, as a sub-agent, ends and reports it. A request to a target that is down
+  shows nothing about the product: no finding, no closed lead rests on it. An image the auditor built for the
   target may be scanned, as evidence of that build.
 - Images are pulled by digest, or scanned from their registry without a
   pull. A tag a running container uses is never pulled or moved, and no
   local image is retagged.
+- **Machine**: what a step leaves on the auditor's machine outside the
+  workspace (an image pulled or built, a container, volume or network, a
+  package or cache that `npx`, `pipx` or a tool's own update writes in the
+  home directory, a file written elsewhere, a process left running) is
+  allowed only with the engagement's `machine_changes: listed` (an
+  engagement written before the field existed is read as `listed`, as its
+  skills allowed, until an amendment records it), and listed
+  by the step that made it, one line each with what, where, its size when
+  known, and the command that removes it: an axis or a lead pass under `##
+  Created on machine` in its findings file, any other step in
+  `tool-output/<step>/<run>/created-on-machine.md` (recon in
+  `tool-output/recon/`). With `machine_changes: none`, tools run from the
+  profile's PATH or from an install inside `<workspace>/cache/`, caches
+  pointed there too (`npm_config_cache`, `PIP_CACHE_DIR`, `XDG_CACHE_HOME`),
+  and an image that is not already on the machine is not pulled. Anything a
+  step leaves in `<workspace>/cache/` that holds a credential is listed the
+  same way. `audit-kickoff` asks once, at the end, what to remove.
 - **Cloud read**, with `cloud_read: yes` or within the scope the engagement
   records (forge settings read with the auditor's own login count): it binds
   every step alike, and covers only the read-only access the owner gives for
@@ -120,14 +158,19 @@ Binding on every audit step: recon, axes, verification.
   hold secrets (`.env*`, fixtures with passwords) are read through a filter
   that masks values, and a tool that copies credentials into its report
   (session cookies, extra headers) has them removed before the report is
-  kept.
+  kept. A search over the repository (`grep`, `rg`) reads those files too:
+  it excludes them, or masks its output, before anything is shown.
 - Personal data of real people, seen in the repository, on the target or in
   the owner's documents, is recorded by field and location and never copied
   into a workspace file; data the project's fixtures invent is not personal
   data.
 - Credentials (an account the auditor provides, a fixture password) are read
   by the script that uses them and never printed: no command shows their
-  value to the agent, in its output or its context.
+  value to the agent, in its output or its context. They stay where the
+  auditor keeps them (a file outside the workspace, an environment
+  variable the auditor sets); a step that must write one to a file writes
+  it under `<workspace>/cache/`, readable by the auditor only, and lists
+  that file (Machine) so the cleanup removes it.
 - Parallel active steps each create their data with an account or object no
   other step uses, where the product allows one per account.
 - Each tool run (scanners, analysers, audit commands, the `git log` commands

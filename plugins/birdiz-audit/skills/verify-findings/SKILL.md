@@ -5,7 +5,7 @@ description: Try to refute every unverified audit finding from a context that di
 
 # verify-findings
 
-Version: 0.27.0 (audit skills, see CHANGELOG)
+Version: 0.28.0 (audit skills, see CHANGELOG)
 
 The only step that sets `status` to `confirmed` or `refuted`; everything
 downstream stands on it. Input: `00-engagement.md`, `01-codebase-map.md`,
@@ -51,9 +51,12 @@ what, and `on` takes the re-check's date. Either way `sha` is taken again
 history; the new line names any value it supersedes. Leads are
 spot-checked only where the answers re-checked closed them.
 
-Before replaying anything on the running target, check which commit it
-serves and which image runs it. A target that no longer exists replays
-nothing: its dynamic evidence stands as recorded, and the note says so. Data on the target may have changed since the axis ran (fixtures
+Before replaying anything on the running target, run its health check,
+then check which commit it serves and which image runs it (rules of
+engagement). A target the engagement no longer lists, or one torn down at
+its owner's word, replays nothing: its dynamic evidence stands as
+recorded, and the note says so. One that is only down is started again
+or reported, as the rules of engagement say: never taken as gone. Data on the target may have changed since the axis ran (fixtures
 reloaded, another step's creations): re-observe with current identifiers and
 say so in the note.
 
@@ -88,6 +91,11 @@ say so in the note.
    only if its reason holds at its pointer (a sound move on a wrong reason is
    kept, the reason rewritten); a raise for a planned change needs a real
    obstacle, an owner's decision alone goes back (`finding-format`, Rating);
+   a finding is rated on what it holds by design: another finding's defect
+   that adds to it (a field wrongly collected now in every store) raises
+   nothing here, and goes in `aggravated_by` with a sentence in the
+   technical explanation, a raise already made on that ground going back,
+   its reason moved there;
    confidence; `sensitive` and `promptable`
    against `finding-format`; references against their source, each
    openable (`finding-format`, Evidence): an undated one gets a copy in
@@ -211,18 +219,31 @@ Open leads are left to their axis, uninvestigated. Spot-check, in the files
 whose findings you verify, the `closed` ones with the weakest reasons, and
 every one closed as declared (the answer says what the closure claims, and
 the repository does not contradict it). A wrong closure goes back to
-`open:` with the reason; a right closure on a wrong reason keeps its status,
+`open:` with the reason, and what it could change (`finding-format`,
+Leads); a right closure on a wrong reason keeps its status,
 the reason rewritten; one that rests on an answer without saying so takes
 the declared form. A check that held is one line in the note of the axis. Anything new becomes a lead for its axis, `open: from verify-findings
-<YYYY-MM-DD>; <who settles it>`, which the validator lists for a lead
-pass: a finding written by the verifier would have no verifier.
+<YYYY-MM-DD>; <who settles it>; could change: <F-… | nothing>`, which the
+validator lists for a lead pass: a finding written by the verifier would
+have no verifier.
+
+**Could change** names the confirmed findings the lead's outcome could
+correct (a remediation that would not work, a rating, a claim), checked
+against each one's text, not guessed from the title: `could change:
+F-SEC-004` when the client IP the lead questions is what F-SEC-004's fix
+relies on. The clause holds IDs only, last in the status; the reason
+goes in the lead's own text. A lead
+whose outcome could only be a finding of its own, or nothing, says
+`nothing`; in doubt, name the finding, since a report holds a fix only
+for the first kind.
 
 Once every finding is decided, work through the files in turn (the verifier
 is the one step that reads them all, alone):
 
 1. Move each bullet under `## Leads for other axes`, whatever its shape,
    into its target axis's `## Leads`, with the next free ID there, a title,
-   and the status `finding-format` gives a moved lead; the bullet is
+   and the status `finding-format` gives a moved lead, ending with what it
+   could change (above); the bullet is
    replaced by `moved to L-…`. A lead closed although its consequence
    belongs to another axis is moved the same way. A moved lead that a
    confirmed finding's locations already cover is closed as settled by it,

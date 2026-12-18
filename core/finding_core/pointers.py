@@ -152,15 +152,33 @@ def scan(path, root, roots, names, quotes, out, counts, clones="repo-"):
             out.append("MISMATCH   %s:%d  %s \"%s\": %s" % (where, line_no, m.group(0), norm(quote)[:60], problem))
 
 
+def only_file(root, files, name):
+    """The file `--file` names among those the layout reads: a path from the
+    current directory or the workspace, or a bare file name with or without
+    `.md`, compared on the files' real paths and exact names (a disk that
+    ignores case, a temporary directory behind a link); None when it is
+    none of them, or more than one."""
+    real = {os.path.realpath(f): os.path.abspath(f) for f in files}
+    for candidate in (name, os.path.join(root, name)):
+        if os.path.isfile(candidate):
+            found = os.path.realpath(candidate)
+            if found in real and os.path.basename(candidate) == os.path.basename(real[found]):
+                return real[found]
+    hits = [os.path.abspath(f) for f in files if os.path.basename(f) in (name, name + ".md")]
+    return hits[0] if len(hits) == 1 else None
+
+
 def main(argv, layout, doc):
     """The pointer checker's command line, for a plugin's `Layout` class;
     `doc` is the usage --help prints."""
     args = argv[1:]
-    root, repo = None, None
+    root, repo, only = None, None, []
     while args:
         a = args.pop(0)
         if a == "--repo" and args:
             repo = args.pop(0)
+        elif a == "--file" and args:
+            only.append(args.pop(0))
         elif a in ("-h", "--help"):
             print(doc)
             return 0
@@ -180,6 +198,15 @@ def main(argv, layout, doc):
     if not files:
         print(lay.empty % root, file=sys.stderr)
         return 2
+    if only:
+        kept = []
+        for name in only:
+            path = only_file(root, files, name)
+            if path is None:
+                print("--file %s: not one of the files this check reads in %s" % (name, root), file=sys.stderr)
+                return 2
+            kept.append(path)
+        files = [f for f in files if os.path.abspath(f) in kept]
     roots = lay.roots()
     names = workspace_files(root, lay.folders)
     out, counts = [], {"pointers": 0, "quotes": 0, "MISMATCH": 0, "MISSING": 0, "UNRESOLVED": 0}

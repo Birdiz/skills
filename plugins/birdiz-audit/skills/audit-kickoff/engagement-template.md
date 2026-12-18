@@ -6,7 +6,10 @@ Ask only for fields with a reader: target and scope (all axes), owner
 tickets (`tickets`; the tracker fields only with a tracker), tools and MCP
 servers (record, provenance), exposure (proposals, inventories; it lowers no
 rating, `finding-format`, Rating), execution (`audit-kickoff`, Execution),
-depth and focus (what the axis stresses, in the auditor's words).
+depth and focus (what the axis stresses, in the auditor's words), start
+and health (every step that observes the target, rules of engagement),
+machine changes (every step that runs a tool), standing rules (every
+step).
 Tools are pinned `name@version`;
 every connected MCP server left unused goes in `mcp_servers_excluded` and
 receives no code or finding. A browser tool the plan needs for a running URL
@@ -26,6 +29,8 @@ working_copy: <path of the dedicated clone, created with the workspace>
 commit: <sha | n/a>
 url: <URL | none>
 url_serves: <commit and environment the running target serves, and who runs it: the auditor, or each step under `execution: local-target` | n/a>
+start: <the command the auditor starts the target with, and from which directory, for the auditor to run again | n/a>
+health: <a URL that answers 200 when the target is up | n/a>
 in_scope: [<list>]
 out_of_scope: [<list>]
 
@@ -67,7 +72,11 @@ evidence: <"verbatim statement" (auditor-owned) | document reference (third part
 conventions: <repository path of its ticket conventions | none>
 labels: [<existing label>: <when it applies>; <existing label>: <when>]
 
+## Standing rules
+- <a rule every step obeys, and where it comes from: "no Docker (auditor's memory)", "the database is off limits (interview, YYYY-MM-DD)">
+
 ## Tooling
+machine_changes: <listed|none>
 tools: [<name@version>]   # copied <YYYY-MM-DD> from each step's output
 skills_by_step: [<step (date): name@version>]   # copied with tools
 mcp_servers: [<name@version>]

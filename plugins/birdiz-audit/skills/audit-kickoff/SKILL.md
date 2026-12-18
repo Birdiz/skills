@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # audit-kickoff
 
-Version: 0.27.0 (audit skills, see CHANGELOG)
+Version: 0.28.0 (audit skills, see CHANGELOG)
 
 Write the **engagement file**, everything true for this audit only, then run
 the audit. Template, workspace and capability matrix:
@@ -19,7 +19,15 @@ Output: `<workspace_root>/<engagement-slug>/00-engagement.md`
 1. **Profile.** Read `~/.config/audit-skills/profile.md`; missing: stop, ask
    the auditor to run `/birdiz-audit:audit-setup`. Test what it lists: each
    tool's version command, `docker info` for Docker, one call for an MCP
-   server or browser tool. One that does not answer is said now, with a
+   server or browser tool; for each tool run from an image, whether the
+   pinned image is already on the machine (`docker image inspect`, no
+   network) and, when it is not, one HEAD request on its manifest
+   (registries such as Docker Hub count a manifest GET as a pull, so never
+   `docker manifest inspect` or a pull here); for each fallback, that its
+   pinned version exists without installing it (`npm view
+   <pkg>@<version> version`, `pip index versions <pkg>`, the release's
+   URL answering a HEAD). Nothing is downloaded before `machine_changes`
+   is settled. One that does not answer is said now, with a
    question when the auditor can fix it ("Start Docker?"); still down, the
    fallback and what it costs go in the file before confirmation.
 2. **Detect** from the repository or URL at hand: languages, frameworks,
@@ -27,16 +35,19 @@ Output: `<workspace_root>/<engagement-slug>/00-engagement.md`
    issue tracker (its visibility from its API, its labels, and the
    repository's conventions for tickets: an agent's guide to the tracker,
    a contributing guide, issue templates); for a running target, the
-   commit and environment it serves, and the image it runs (built from
-   which commit). Restate them in one block for confirmation.
+   commit and environment it serves, the image it runs (built from
+   which commit), the command that starts it and a URL that answers when
+   it is up (`start`, `health`). Restate them in one block for
+   confirmation.
 3. **Interview in rounds.** Each round asks the frontier: the open questions
    whose prerequisites are settled, at most three, numbered, each with a
    recommended answer ("1 ok, 2 b, 3 ok"), through the structured question
    tool when there is one. Ask only what detection left open. When the
    auditor reads the forge or cloud with their own login, settle the scope
    of `cloud_read` here. Always ask who uses the target today (`## Exposure`),
-   since proposals and inventories depend on it, and whether an axis has a
-   focus or a lighter depth.
+   since proposals and inventories depend on it, whether an axis has a
+   focus or a lighter depth, the standing rules and `machine_changes`
+   (Standing rules and machine).
 4. **Settle authorization**, and where tickets go (Tickets).
 5. **Plan the axes** from the capability matrix.
 6. **Create the workspace** outside the audited repository, and the
@@ -94,6 +105,27 @@ that the tracker lacks is said when proposing. "Waits for nothing" means
 no fix and no decision. A tracker anyone can read takes
 no sensitive fix: say so when settling it.
 
+## Standing rules and machine
+
+**Standing rules** are what binds every step of this audit beyond the
+skills: a tool forbidden ("no Docker"), a store off limits, a writing
+convention, a host not to touch. Gather them from what the agent reads
+about the auditor (memory files, `CLAUDE.md` and `AGENTS.md`, the profile)
+and from the interview, and propose them as one list, each with its
+source; the auditor accepts it or names the lines to change. They go in
+`## Standing rules`, which every step reads with the rest of the file,
+the verifier included: they are facts about the environment, not about
+the findings. A rule that contradicts a skill is said now, and the stricter
+one holds.
+
+**`machine_changes`** says whether steps may leave anything on the
+auditor's machine outside the workspace (rules of engagement, Machine).
+Propose `listed`: images, tool installs and caches allowed, each listed by
+the step that made it, and removed at the end on one yes. Propose `none`
+when a standing rule forbids what the axes would pull ("no Docker"), and
+say what it costs: the tools of the plan that are neither on PATH nor
+installable inside the workspace, and what they would have covered.
+
 ## Amendment
 
 Tickets settled after confirmation are an amendment, recorded the same
@@ -111,8 +143,9 @@ Run in order, without asking again:
 
 1. `recon`, unless a map exists for the audited commit;
 2. each axis `evaluated` or `partial`, in plan order, each in its own sub-agent
-   when available; before the axes that need the running target, check again
-   which commit it serves and which image runs it;
+   when available; before the axes that need the running target, its health
+   check, then which commit it serves and which image runs it (rules of
+   engagement): a target down is started again or asked for, never assumed;
 3. `verify-findings` in a context that wrote no finding (no sub-agents: tell
    the auditor to open a new session, and stop), asked in these words and
    nothing else, with no finding, severity, conclusion or file of remarks:
@@ -142,7 +175,9 @@ Run in order, without asking again:
    answers to its questions (`finding-format`, Lead pass), then
    `verify-findings` again on its new findings and on the confirmed
    findings it changed; one round only: leads and questions opened by
-   either stay open, and reach the report as such;
+   either stay open, and reach the report as such, each lead saying what
+   it could change (`finding-format`, Leads), so only one that could
+   change a confirmed finding can hold the report;
 6. `remediation-plan`;
 7. copy into `tools` the `name@version` each step listed in its output,
    and into `skills_by_step` the skill version each step recorded (report
@@ -157,10 +192,19 @@ Run in order, without asking again:
    still blocks as reservations (`audit-report`, Before writing, step 6);
 9. `tickets`, for the fixes it finds ready; it asks once before creating
    anything in a tracker, and routes a fix held by its plan check to
-   `remediation-plan`.
+   `remediation-plan`;
+10. **cleanup**: one list of what the steps left on the machine (every `##
+    Created on machine` section and `created-on-machine.md` file), with
+    `<workspace>/cache/` and its size, each file in it holding a
+    credential, and a target a step started that still runs; each line
+    with its removal command. Ask once: remove all, or all but the lines
+    the auditor names. Run the removals accepted, then say what stays.
+    The workspace's findings, `tool-output/`, reports and tickets are never
+    on the list.
 
 Stop only for a **blocker**: an active step on an unauthorized host; a
-required capability missing or unreachable; a contradiction with the file
+required capability missing or unreachable (a target down that no step
+may start again); a contradiction with the file
 (wrong commit, unclear scope). A missing accelerator (graph tool, scanner,
 sub-agents) takes the skill's fallback, recorded (`method:`, `tools`), with
 one line on what it costs; the auditor can rerun the step once it is back.
@@ -168,6 +212,7 @@ Steps communicate through files, so a new session can resume from the
 workspace.
 
 End by reporting what was produced, what was skipped and why, findings per
-axis and severity, what was created on the target, the tickets created and
+axis and severity, what was created on the target, what the cleanup
+removed from the machine and what stays, the tickets created and
 those kept local or waiting, and every question still unanswered across the
 findings files, asked or not.

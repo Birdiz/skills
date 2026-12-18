@@ -2,8 +2,12 @@
 """Check an audit workspace's findings files and remediation plan against
 finding-format (schema.md, SKILL.md) and remediation-plan. Read-only.
 
-Usage: python3 -I validate.py <workspace> [--require verification] [--require plan]
+Usage: python3 -I validate.py <workspace> [--require verification] [--require plan] [--file <axis>.md]
        python3 -I validate.py <workspace> --fingerprint [F-...]
+
+--file prints only the lines of that findings file (repeatable): every file is
+still read, so IDs cited across files resolve, and another step's file being
+edited in parallel prints nothing.
 
 --fingerprint prints each finding's text hash, the `sha` a verification records
 and the `sources` of a fix, and checks nothing.

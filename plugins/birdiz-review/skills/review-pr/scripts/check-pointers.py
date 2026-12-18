@@ -2,7 +2,9 @@
 """Check that the pointers of a review run open, and that each quote is at
 its line, in the findings files. Read-only.
 
-Usage: python3 -I check-pointers.py <run directory> [--repo <path>]
+Usage: python3 -I check-pointers.py <run directory> [--repo <path>] [--file <name>.md]
+
+--file opens the pointers of that findings file only (repeatable).
 
 A pointer is `path:line` or `path:start-end`, relative to the head tree the
 run extracted (`repo-<head short sha>/`), or to --repo when given; a bare
