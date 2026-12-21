@@ -182,11 +182,15 @@ machine, whatever `machine_changes` says.
   and an axis write in `tool-output/<step>/`, a later run of an axis in
   `<run>` = `lead-pass-<YYYY-MM-DD>` (`-2` for a second one the same day) or
   `round-2`. Raw output is kept beside it, paths
-  relative to the workspace so a copy reruns in place, times in UTC, auditor
+  relative to the workspace, never an absolute path to it, so a copy
+  (`audit-kickoff`, Copying a workspace) reruns in place, times in UTC, auditor
   artifacts (`.gitnexus/`, caches, the workspace) excluded; in a container,
   the working copy is mounted read-only. Rules or scripts written for the run are kept there too;
   tool installs and caches (`node_modules`, vulnerability databases) go in
-  `<workspace>/cache/`, which no deliverable cites. A run that read nothing
+  `<workspace>/cache/`, which no deliverable cites. A run that reads a
+  vulnerability database writes that database's own date in its output
+  (`UpdatedAt` in Trivy's `db/metadata.json`): the cleanup removes the
+  database, and a later run compares the dates. A run that read nothing
   (a ruleset that does not exist, an empty target list) is not a clean
   result: check what each run read.
 - A count or a list cited as evidence comes from such a script, run with

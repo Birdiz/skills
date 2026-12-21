@@ -1,18 +1,21 @@
 ---
 name: audit-kickoff
-description: Frame one audit engagement by interview (target, scope, access, authorization, audience, deliverables) and create its workspace. Run once at the start of every audit.
+description: Frame one audit engagement by interview (target, scope, access, authorization, audience, deliverables) and create its workspace, or copy an existing workspace. Run once at the start of every audit.
 disable-model-invocation: true
 ---
 
 # audit-kickoff
 
-Version: 0.28.0 (audit skills, see CHANGELOG)
+Version: 0.29.0 (audit skills, see CHANGELOG)
 
 Write the **engagement file**, everything true for this audit only, then run
 the audit. Template, workspace and capability matrix:
 [engagement-template.md](engagement-template.md).
 
 Output: `<workspace_root>/<engagement-slug>/00-engagement.md`
+
+Asked to copy a workspace (to rerun steps under newer skills, for
+instance): follow Copying a workspace instead of the process.
 
 ## Process
 
@@ -29,7 +32,8 @@ Output: `<workspace_root>/<engagement-slug>/00-engagement.md`
    URL answering a HEAD). Nothing is downloaded before `machine_changes`
    is settled. One that does not answer is said now, with a
    question when the auditor can fix it ("Start Docker?"); still down, the
-   fallback and what it costs go in the file before confirmation.
+   fallback and what it costs go in the file before confirmation. Then
+   list what earlier audits left (Caches of other audits).
 2. **Detect** from the repository or URL at hand: languages, frameworks,
    infrastructure as code, frontend, commit to audit, remote host and its
    issue tracker (its visibility from its API, its labels, and the
@@ -126,6 +130,80 @@ when a standing rule forbids what the axes would pull ("no Docker"), and
 say what it costs: the tools of the plan that are neither on PATH nor
 installable inside the workspace, and what they would have covered.
 
+## Caches of other audits
+
+An audit that stopped early never reached its cleanup, and one from before
+0.12.0 kept its databases in `tool-output/`. When an audit starts, list
+what they left under `workspace_root`:
+
+```bash
+for w in <workspace_root>/*/; do
+  [ -f "${w}00-engagement.md" ] || continue
+  find "$w" -maxdepth 1 -type d -name cache -exec du -sh {} +
+  [ -d "${w}tool-output" ] && find "${w}tool-output" -type d -name '*trivy-cache' -prune -exec du -sh {} +
+done
+```
+
+One line each: the path, its size, the date it last changed, what it holds
+(its first-level entries). A workspace whose `00-engagement.md`,
+`findings/` or `tool-output/` changed in the last seven days may be an audit
+still running: its line says so, and the recommended answer keeps it. Ask
+once which to remove; nothing found, nothing asked. Remove exactly the
+directories the auditor names, and say what was freed. A step that needs a
+removed database later downloads a current one (`verify-findings`,
+Vulnerability database).
+
+Only these directories are ever on the list: never another workspace's
+findings, reports, tickets, or anything else in its `tool-output/`.
+
+## Copying a workspace
+
+The copy goes in a new directory under `workspace_root`; the original is
+only read.
+
+1. **Copy without the caches**: they hold databases, installs, throwaway
+   copies and credentials, all made again by the step that needs them.
+
+   ```bash
+   rsync -a --exclude='/cache/' --exclude='/tool-output/**trivy-cache/' <original>/ <copy>/
+   find <copy> -name 'trivy*.db'   # prints nothing
+   ```
+
+2. **Working copy.** Set `working_copy` to the clone inside the copy, the
+   path alone on its line (the validator reads the whole line). When the
+   original's clone was elsewhere, make one in the copy. Either way it is
+   clean and at `commit`. A path into another workspace on the map's
+   `dependencies:` line becomes the copy's too, once the install is there.
+3. **Scripts.** Find every script of the copy, and every configuration file
+   one loads, whose paths lead to another workspace. Search for all of
+   them, not only the original: a copy of a copy still names the first one.
+
+   ```bash
+   names=$(for w in <workspace_root>/*/; do [ -f "${w}00-engagement.md" ] && basename "$w"; done |
+     grep -vxF '<copy name>' | paste -sd'|' -)
+   grep -rnIE "(/<last part of workspace_root>|\.\.)/($names)([^A-Za-z0-9._-]|\$)" <copy>/tool-output --exclude-dir=node_modules \
+     --include='*.sh' --include='*.py' --include='*.js' --include='*.mjs' --include='*.php' \
+     --include='*.json' --include='*.y*ml' --include='*.toml' --include='*.neon' --include='Dockerfile*'
+   ```
+
+   It covers absolute, `~`, `$HOME` and `../` paths, and leaves alone a
+   repository of the same name elsewhere; a workspace deleted since shows
+   only as another path under `workspace_root`, so look for those too. Point
+   each path at the copy, matching the whole directory name (`acme` also
+   begins `acme-v2`), then search again. The original is named nowhere. An
+   earlier workspace stays only where changing it would make the script
+   wrong: one that compares two workspaces, or quotes the auditor. Raw
+   outputs, findings and notes keep the paths they were written with: they
+   say what ran then.
+4. **Record it**: the amendment is the `copied_from` line under
+   `working_copy`, with the original's path, the date, the auditor's request
+   quoted, how many scripts changed and which still name an earlier
+   workspace. A copy of a copy adds its line above the earlier one.
+   `skills_version` stays, as for any step already run (Amendment).
+
+What the copied files list as created on the machine belongs to the
+original: the copy's cleanup lists only what was made since `copied_from`.
+
 ## Amendment
 
 Tickets settled after confirmation are an amendment, recorded the same
@@ -200,7 +278,8 @@ Run in order, without asking again:
     with its removal command. Ask once: remove all, or all but the lines
     the auditor names. Run the removals accepted, then say what stays.
     The workspace's findings, `tool-output/`, reports and tickets are never
-    on the list.
+    on the list. An audit that stops before this step has its cache listed
+    when the next one starts (Caches of other audits).
 
 Stop only for a **blocker**: an active step on an unauthorized host; a
 required capability missing or unreachable (a target down that no step

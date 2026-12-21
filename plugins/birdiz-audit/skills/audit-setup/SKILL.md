@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # audit-setup
 
-Version: 0.28.0 (audit skills, see CHANGELOG)
+Version: 0.29.0 (audit skills, see CHANGELOG)
 
 Write the **auditor profile**: what stays true across engagements. Scope,
 access and client belong to `audit-kickoff`.
