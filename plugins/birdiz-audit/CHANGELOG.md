@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.29.0 (unreleased)
+## 0.29.0 (2026-12-21)
 
 Vulnerability databases had piled up on the auditor's machine: 14 `trivy.db`
 files, 12 of them useless, about 17 GB (#64). Eight came from workspaces
@@ -12,8 +12,8 @@ the first workspace by absolute path, and three from audits older than the
   the older `tool-output/*trivy-cache`, points `working_copy` at its own
   clone, and has no script that names the original. A script names an
   earlier workspace only to compare with it or to quote the auditor. It is
-  recorded in the engagement's new optional
-  `copied_from`, and its cleanup leaves what the original created
+  recorded in the engagement's new optional `copied_from`, and its cleanup
+  leaves what the original created
 - `audit-kickoff`, **Caches of other audits**: when an audit starts, the
   caches the other workspaces under `workspace_root` still hold are listed
   with size, date and content, and the auditor is asked once which to
