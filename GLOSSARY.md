@@ -38,7 +38,9 @@ The `birdiz-audit` plugin's own vocabulary.
 - **Engagement**: one audit of one target for one audience. Described by the
   engagement file, written by `audit-kickoff`.
 - **Workspace**: the directory holding one engagement's files. Never inside
-  the audited repository, never inside this one.
+  the audited repository, never inside this one. Its `cache/` (installs,
+  vulnerability databases) is evidence of nothing: never copied with it,
+  and removable at any time.
 - **Capability**: a kind of access available for an engagement: repository,
   running URL, cloud read access, client answers.
 - **Evidence regime**: how an axis can prove something. *Static* (the

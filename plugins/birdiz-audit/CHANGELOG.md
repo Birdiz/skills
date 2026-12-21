@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.29.0 (unreleased)
+
+Vulnerability databases had piled up on the auditor's machine: 14 `trivy.db`
+files, 12 of them useless, about 17 GB (#64). Eight came from workspaces
+copied whole to rerun steps under newer skills, whose scripts still named
+the first workspace by absolute path, and three from audits older than the
+`cache/` rule.
+
+- `audit-kickoff`, **Copying a workspace**: a copy leaves out `cache/` and
+  the older `tool-output/*trivy-cache`, points `working_copy` at its own
+  clone, and has no script that names the original. A script names an
+  earlier workspace only to compare with it or to quote the auditor. It is
+  recorded in the engagement's new optional
+  `copied_from`, and its cleanup leaves what the original created
+- `audit-kickoff`, **Caches of other audits**: when an audit starts, the
+  caches the other workspaces under `workspace_root` still hold are listed
+  with size, date and content, and the auditor is asked once which to
+  remove. An audit that may still be running is marked, and kept by the
+  recommended answer. Findings, reports, tickets and raw tool output are
+  never on the list
+- `verify-findings`, **Vulnerability database**: when the axis's database is
+  gone, scanners run on a current one and the note gives both dates. A
+  difference between the two neither refutes a finding nor moves its
+  rating: only the component, its version or the advisory at its source
+  does. What only the current one reports is a lead
+- Rules of engagement: a run that reads a vulnerability database writes the
+  database's own date in its output, and scripts never hold an absolute
+  path to their workspace
+
 ## 0.28.0 (2026-12-18)
 
 From a full audit under 0.27.0 of a Node application served behind Caddy,

@@ -18,7 +18,7 @@ from finding_core import pointers
 from finding_core.markdown import blocks, bullets, label_of, paragraphs, parse_yaml, read, strip_comment
 from finding_core.validator import CORE_KEYS, DATE, SEVERITIES, Extension, id_pattern
 
-VERSION = "finding-format@0.28.0"
+VERSION = "finding-format@0.29.0"
 
 AXES = {
     "code-quality": "QUA", "architecture": "ARC", "app-security": "SEC",

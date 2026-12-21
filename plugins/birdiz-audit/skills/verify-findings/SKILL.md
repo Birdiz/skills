@@ -5,7 +5,7 @@ description: Try to refute every unverified audit finding from a context that di
 
 # verify-findings
 
-Version: 0.28.0 (audit skills, see CHANGELOG)
+Version: 0.29.0 (audit skills, see CHANGELOG)
 
 The only step that sets `status` to `confirmed` or `refuted`; everything
 downstream stands on it. Input: `00-engagement.md`, `01-codebase-map.md`,
@@ -85,7 +85,8 @@ say so in the note.
    the target contradicts it; the consequence follows from it. The owner's
    statement is not re-asked: what only the owner knows is taken as
    answered. Scanners are rerun on the axis's vulnerability database, not
-   updated, its date recorded; a tool with no local database (`npm audit`)
+   updated, its date recorded; that database gone, on a current one
+   (Vulnerability database); a tool with no local database (`npm audit`)
    runs live, the note says so.
 4. **Rating**: severity against the axis grid; a stated adjustment holds
    only if its reason holds at its pointer (a sound move on a wrong reason is
@@ -108,6 +109,34 @@ say so in the note.
      or owner can settle it. Facts reproduced with a rating that depends on
      an answer (a setting not seen, a decision not taken) are `confirmed`,
      the condition stated and its question asked.
+
+## Vulnerability database
+
+A cleanup removes the axis's database, and a copied workspace never has it.
+Its absence stops nothing: download a current one into `<workspace>/cache/`,
+and make again there, at the recorded version or commit, any install or
+throwaway copy that went with it. The note of each finding it touches gives
+both dates, `Databases: axis 2026-12-17, this run 2027-03-02.` The axis's
+date is in its raw output or its coverage; written nowhere, its run's date
+stands in, `axis unknown, run of 2026-12-17`.
+
+Two databases differ because time passed, so **a difference between them
+never refutes a finding, nor moves its rating**:
+
+- *The current one no longer reports it.* Check the finding itself: the
+  component and its version at the audited commit, and the advisory at its
+  source. It is refuted only by what they show (the component absent or at
+  another version, the advisory withdrawn, or its affected range leaving
+  that version out, whatever the axis's database said), quoted in the
+  note. Otherwise it stands on the axis's raw output, and the note says
+  the current one omits it.
+- *Only the current one reports it.* A lead for the axis (Leads), one per
+  component, with its identifiers.
+
+When no database can be had (no network, a standing rule), the scanner is
+not rerun: the same check of component, version and advisory decides, and
+the note says so. An advisory that cannot be opened either leaves the
+finding `unverified`.
 
 ## Writing the result
 

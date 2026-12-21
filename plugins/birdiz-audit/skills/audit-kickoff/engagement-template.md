@@ -26,6 +26,7 @@ description: <one paragraph>
 owner: <auditor|third party: name>
 repository: <path or URL | none>
 working_copy: <path of the dedicated clone, created with the workspace>
+copied_from: <only in a copy: path of the original workspace, YYYY-MM-DD, "the auditor's request", how many scripts changed, which still name an earlier workspace and why>
 commit: <sha | n/a>
 url: <URL | none>
 url_serves: <commit and environment the running target serves, and who runs it: the auditor, or each step under `execution: local-target` | n/a>
@@ -102,6 +103,8 @@ remote:
   tickets/               # tickets, one per fix, and their index
   client-docs/           # documents the owner gives, masked
   reports/
+  tool-output/           # scripts and raw output, one folder per step
+  cache/                 # installs, databases: never copied, removable
 ```
 
 ## Capability matrix
